@@ -96,7 +96,8 @@ const CARGOS = [
   ['Aluno de Graduação', 'Aluna de Graduação'], ['Técnico', 'Técnica'], ['Colaborador', 'Colaboradora'], ['Voluntário', 'Voluntária']
 ];
 const FIXO = { lab: 'LabSIN/LabMASSA', depto: 'Dep. de Engenharia Química e Engenharia de Alimentos',
-  inst: 'UFSC - Universidade Federal de Santa Catarina', site: 'https://labsin.ufsc.br/' };
+  inst: 'UFSC - Universidade Federal de Santa Catarina',
+  end1: 'Campus Universitário – Trindade', end2: '88040-900 Florianópolis, SC, Brazil', site: 'https://labsin.ufsc.br/' };
 const g = () => $('genero').value === 'm' ? 0 : 1;
 function fillCargos() {
   const atual = $('cargo').value || '2';
@@ -160,6 +161,8 @@ function build() {
     row(`${esc(CARGOS[$('cargo').value][g()])}${sep}${FIXO.lab}`, 2, 13, 18, '#333333', 'font-weight:bold;')}${
     row(esc(FIXO.depto), 6, 12, 17, CINZA)}${
     row(esc(FIXO.inst), 0, 12, 17, CINZA)}${
+    row(esc(FIXO.end1), 0, 12, 17, CINZA)}${
+    row(esc(FIXO.end2), 0, 12, 17, CINZA)}${
     row(contato, 10, 12, 17, CINZA)}${
     row(links, contato ? 0 : 10, 12, 17, CINZA)}
   <tr><td style="padding:14px 0 0 0;">
