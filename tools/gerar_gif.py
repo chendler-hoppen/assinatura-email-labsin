@@ -201,19 +201,26 @@ def draw_frame(t):
 
 # ---------------------------------------------------------------- monta frames
 full_base = Image.fromarray(base.astype(np.uint8))
-scale = OUT_WIDTH / W
-OW, OH = OUT_WIDTH, int(round(H * scale))
+# recorte das margens brancas do PNG (conteudo ~ x 110-2399, y 52-711) com folga minima,
+# para que a borda esquerda do logo alinhe ao pixel com o texto da assinatura
+CROP = (104, 46, 2406, 718)
+CW, CH = CROP[2] - CROP[0], CROP[3] - CROP[1]
+scale = OUT_WIDTH / CW
+OW, OH = OUT_WIDTH, int(round(CH * scale))
 frames = []
 for i in range(FRAMES):
     patch = draw_frame(i / FRAMES)
     f = full_base.copy()
     f.paste(patch, (x0, y0))
-    frames.append(f.resize((OW, OH), Image.LANCZOS))
+    frames.append(f.crop(CROP).resize((OW, OH), Image.LANCZOS))
+
+# versao estatica (mesmo recorte e tamanho) usada quando a animacao esta desligada
+full_base.crop(CROP).resize((OW, OH), Image.LANCZOS).save(os.path.join(ROOT, 'img', 'logo_assinatura.png'), optimize=True)
 
 # paleta global unica (evita cintilacao entre frames)
 # a paleta privilegia a gota (degradê suave + varredura de luz); o resto do logo usa o frame 0
-bx0, by0 = int(x0 * scale), int(y0 * scale)
-bx1, by1 = int(x1 * scale) + 1, int(y1 * scale) + 1
+bx0, by0 = int((x0 - CROP[0]) * scale), int((y0 - CROP[1]) * scale)
+bx1, by1 = int((x1 - CROP[0]) * scale) + 1, int((y1 - CROP[1]) * scale) + 1
 crops = [frames[k].crop((bx0, by0, bx1, by1)) for k in range(0, FRAMES, 2)] * 3
 cw, ch = crops[0].size
 stack = Image.new('RGB', (OW, OH + ch * ((len(crops) * cw) // OW + 1)))
@@ -239,9 +246,9 @@ print('GIF salvo:', OUT, os.path.getsize(OUT) // 1024, 'KB', (OW, OH))
 # previa do frame 0 vs original (para conferir)
 prev = os.environ.get('PREVIEW_DIR')
 if prev:
-    frames[0].crop((int(x0 * scale), int(y0 * scale), int(x1 * scale), int(y1 * scale))).resize((bw, bh)).save(os.path.join(prev, 'f0.png'))
-    frames[FRAMES // 2].crop((int(x0 * scale), int(y0 * scale), int(x1 * scale), int(y1 * scale))).resize((bw, bh)).save(os.path.join(prev, 'f24.png'))
-    frames[FRAMES // 4].crop((int(x0 * scale), int(y0 * scale), int(x1 * scale), int(y1 * scale))).resize((bw, bh)).save(os.path.join(prev, 'f12.png'))
+    frames[0].crop((bx0, by0, bx1, by1)).resize((bw, bh)).save(os.path.join(prev, 'f0.png'))
+    frames[FRAMES // 2].crop((bx0, by0, bx1, by1)).resize((bw, bh)).save(os.path.join(prev, 'f24.png'))
+    frames[FRAMES // 4].crop((bx0, by0, bx1, by1)).resize((bw, bh)).save(os.path.join(prev, 'f12.png'))
     Image.fromarray(base[y0:y1, x0:x1].astype(np.uint8)).save(os.path.join(prev, 'orig.png'))
 
 
