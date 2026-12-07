@@ -64,7 +64,7 @@
     <label for="orcid">Link do ORCID</label>
     <input type="url" id="orcid" placeholder="https://orcid.org/0000-0000-0000-0000">
     <label class="chk"><input type="checkbox" id="anim" checked> Logo animado (gota com bolhas e brilho)</label>
-    <label class="chk"><input type="checkbox" id="insts" checked> Mostrar logos UFSC / PósENQ / EQA</label>
+    <label class="chk"><input type="checkbox" id="insts" checked> Mostrar logos UFSC / EQA / PósENQ</label>
   </section>
 
   <section>
@@ -105,45 +105,70 @@ function fillCargos() {
 }
 const img = f => new URL('img/' + f, location.href).href;
 
+/* ---------- medidas da assinatura (px) ----------
+   Tipografia: nome 18/22 > cargo 13/18 > instituicao 12/17 > contato 12/17
+   Ritmo vertical: nome→cargo 2 · cargo→instituicao 6 · instituicao→contato 10 · texto→divisor 14 · divisor→logos 14
+   Logos: principal 220x64 (recortado sem margem) | regua 1px | UFSC 30 alt. · EQA 20 alt. · PosENQ 32 alt.
+   (alturas diferentes de proposito: equilibrio otico entre um logotipo largo e fino, um bold e um empilhado) */
+const CINZA = '#555555', SEP = '#b4c0cc', LINHA = '#d6dee7';
+const LOGO = { w: 220, h: 64 };
+const INSTS = [
+  { f: 'ufsc.png',   w: 138, h: 30, alt: 'UFSC - Universidade Federal de Santa Catarina' },
+  { f: 'eqa.png',    w: 50,  h: 20, alt: 'EQA - Departamento de Engenharia Química e Engenharia de Alimentos' },
+  { f: 'poseqa.png', w: 49,  h: 32, alt: 'PósENQ - Programa de Pós-Graduação em Engenharia Química' }
+];
+const GAP_INST = 14, GAP_REGUA = 20;
+
 function build() {
   const v = k => $(k).value.trim();
-  const a = (href, t) => `<a href="${esc(href)}" style="color:${COR};text-decoration:none;">${esc(t)}</a>`;
-  const line = (html, extra = '') => html ? `<div style="font-size:12px;line-height:1.5;color:${TXT};${extra}">${html}</div>` : '';
+  const a = (href, t, cor = COR) => `<a href="${esc(href)}" style="color:${cor};text-decoration:none;">${esc(t)}</a>`;
+  const sep = `<span style="color:${SEP};font-weight:normal;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`;
+  const im = (src, w, h, alt) => `<img src="${src}" width="${w}" height="${h}" alt="${esc(alt)}" style="display:block;width:${w}px;height:${h}px;border:0;outline:none;text-decoration:none;">`;
+  // cada linha e uma <tr>/<td> propria (padding em <td>, line-height em px: estavel no Outlook)
+  const row = (html, pt, fs, lh, cor, extra = '') => html ? `
+  <tr><td style="padding:${pt}px 0 0 0;font-family:${FONT};font-size:${fs}px;line-height:${lh}px;mso-line-height-rule:exactly;color:${cor};${extra}">${html}</td></tr>` : '';
 
   const contato = [
     v('email') ? a('mailto:' + v('email'), v('email')) : '',
-    v('tel') ? a('tel:' + v('tel').replace(/[^\d+]/g, ''), v('tel')) : ''
-  ].filter(Boolean).join(' / ');
+    v('tel') ? a('tel:' + v('tel').replace(/[^\d+]/g, ''), v('tel'), CINZA) : ''
+  ].filter(Boolean).join(sep);
   const links = [
+    a(FIXO.site, FIXO.site.replace(/^https?:\/\//, '').replace(/\/$/, '')),
     v('lattes') ? a(v('lattes'), 'Currículo Lattes') : '',
     v('orcid') ? a(v('orcid'), 'ORCID') : ''
-  ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+  ].filter(Boolean).join(sep);
 
-  const logo = $('anim').checked ? 'logo_animado.gif' : 'logo_lateral_resumida.png';
-  const insts = $('insts').checked ? `
-    <tr><td style="padding-top:12px;">
-      <table cellpadding="0" cellspacing="0" border="0" width="360" style="border-collapse:collapse;width:360px;">
+  const comInst = $('insts').checked;
+  const logo = im(img($('anim').checked ? 'logo_animado.gif' : 'logo_assinatura.png'), LOGO.w, LOGO.h, 'LabSIN & LabMASSA - UFSC');
+  const instW = INSTS.reduce((s, i) => s + i.w, 0) + GAP_INST * (INSTS.length - 1);
+  const W = comInst ? LOGO.w + GAP_REGUA * 2 + 1 + instW : 400;   // largura do divisor / bloco inferior
+
+  const marca = comInst ? `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">
         <tr>
-          <td align="left" valign="middle" width="40%"><img src="${img('ufsc.png')}" height="36" alt="UFSC" style="height:36px;border:0;display:block;"></td>
-          <td align="center" valign="middle" width="30%"><img src="${img('eqa.png')}" height="36" alt="EQA" style="height:36px;border:0;display:inline-block;"></td>
-          <td align="right" valign="middle" width="30%"><img src="${img('poseqa.png')}" height="36" alt="PósENQ" style="height:36px;border:0;display:inline-block;"></td>
+          <td valign="middle" style="padding:0 ${GAP_REGUA}px 0 0;">${logo}</td>
+          <td valign="middle" style="padding:0 0 0 ${GAP_REGUA}px;border-left:1px solid ${LINHA};">
+            <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;"><tr>${
+              INSTS.map((i, k) => `
+              <td valign="middle" style="padding:0 0 0 ${k ? GAP_INST : 0}px;">${im(img(i.f), i.w, i.h, i.alt)}</td>`).join('')}
+            </tr></table>
+          </td>
         </tr>
-      </table>
-    </td></tr>` : '';
+      </table>` : logo;
 
-  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:${FONT};">
-  <tr><td style="padding-bottom:8px;">
-    <div style="font-size:16px;font-weight:bold;color:${COR};line-height:1.3;">${esc(v('nome') || 'Seu nome')}</div>
-    ${line(`<b>${esc(CARGOS[$('cargo').value][g()])} ${FIXO.lab}</b>`)}
-    ${line(esc(FIXO.depto))}
-    ${line(esc(FIXO.inst))}
-    ${line(contato, 'margin-top:4px;')}
-    ${line(a(FIXO.site, FIXO.site))}
-    ${line(links)}
+  return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;">${
+    row(esc(v('nome') || 'Seu nome'), 0, 18, 22, COR, 'font-weight:bold;')}${
+    row(`${esc(CARGOS[$('cargo').value][g()])}${sep}${FIXO.lab}`, 2, 13, 18, '#333333', 'font-weight:bold;')}${
+    row(esc(FIXO.depto), 6, 12, 17, CINZA)}${
+    row(esc(FIXO.inst), 0, 12, 17, CINZA)}${
+    row(contato, 10, 12, 17, CINZA)}${
+    row(links, contato ? 0 : 10, 12, 17, CINZA)}
+  <tr><td style="padding:14px 0 0 0;">
+    <table cellpadding="0" cellspacing="0" border="0" role="presentation" width="${W}" style="border-collapse:collapse;width:${W}px;">
+      <tr><td style="padding:14px 0 0 0;border-top:1px solid ${LINHA};">
+      ${marca}
+      </td></tr>
+    </table>
   </td></tr>
-  <tr><td style="border-top:2px solid ${COR};padding-top:10px;">
-    <img src="${img(logo)}" width="360" alt="LabSIN &amp; LabMASSA" style="width:360px;max-width:100%;height:auto;border:0;display:block;">
-  </td></tr>${insts}
 </table>`;
 }
 
